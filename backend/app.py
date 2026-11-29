@@ -848,20 +848,23 @@ def regression_lab():
             "Linear Regression": LinearRegression(),
 
             "Decision Tree": DecisionTreeRegressor(
-                max_depth=10,
+                max_depth=6,
+                min_samples_leaf=4,
                 random_state=42
             ),
 
             "Random Forest": RandomForestRegressor(
-                n_estimators=200,
-                max_depth=12,
-                random_state=42
+                n_estimators=40,
+                max_depth=8,
+                min_samples_leaf=3,
+                random_state=42,
+                n_jobs=1
             ),
 
             "Gradient Boosting": GradientBoostingRegressor(
-                n_estimators=150,
+                n_estimators=30,
                 learning_rate=0.1,
-                max_depth=3,
+                max_depth=2,
                 random_state=42
             )
         }
@@ -889,7 +892,6 @@ def regression_lab():
                 "r2": round(float(r2), 4)
             })
 
-            # Store prediction samples for every model
             prediction_data[name] = [
                 {
                     "actual": round(float(actual), 2),
@@ -902,13 +904,11 @@ def regression_lab():
                 )
             ]
 
-            # Feature importance for tree models
             if hasattr(model, "feature_importances_"):
                 importance_values.append(
                     model.feature_importances_
                 )
 
-        # Sort models by lowest MAE
         results.sort(key=lambda x: x["mae"])
 
         feature_names = preprocessor.get_feature_names_out()
