@@ -572,6 +572,7 @@ def classification_lab():
             "error": str(e)
         }), 500
 
+
 @app.route("/api/ensemble-lab")
 def ensemble_lab():
     try:
@@ -628,45 +629,54 @@ def ensemble_lab():
 
         models = {
             "Random Forest": RandomForestClassifier(
-                n_estimators=200,
-                max_depth=12,
-                random_state=42
+                n_estimators=50,
+                max_depth=8,
+                min_samples_leaf=2,
+                random_state=42,
+                n_jobs=1
             ),
 
             "Gradient Boosting": GradientBoostingClassifier(
-                n_estimators=150,
+                n_estimators=30,
                 learning_rate=0.1,
-                max_depth=3,
+                max_depth=2,
                 random_state=42
             ),
 
             "Extra Trees": ExtraTreesClassifier(
-                n_estimators=200,
-                max_depth=12,
-                random_state=42
+                n_estimators=50,
+                max_depth=8,
+                min_samples_leaf=2,
+                random_state=42,
+                n_jobs=1
             )
         }
 
         models["Voting Classifier"] = VotingClassifier(
             estimators=[
                 ("rf", RandomForestClassifier(
-                    n_estimators=150,
-                    max_depth=12,
-                    random_state=42
+                    n_estimators=40,
+                    max_depth=8,
+                    min_samples_leaf=2,
+                    random_state=42,
+                    n_jobs=1
                 )),
                 ("gb", GradientBoostingClassifier(
-                    n_estimators=100,
+                    n_estimators=25,
                     learning_rate=0.1,
-                    max_depth=3,
+                    max_depth=2,
                     random_state=42
                 )),
                 ("et", ExtraTreesClassifier(
-                    n_estimators=150,
-                    max_depth=12,
-                    random_state=42
+                    n_estimators=40,
+                    max_depth=8,
+                    min_samples_leaf=2,
+                    random_state=42,
+                    n_jobs=1
                 ))
             ],
-            voting="soft"
+            voting="soft",
+            n_jobs=1
         )
 
         results = []
@@ -725,9 +735,10 @@ def ensemble_lab():
                 "confusion_matrix": matrix.tolist()
             })
 
-            # Collect feature importance from tree models
             if hasattr(model, "feature_importances_"):
-                importance_values.append(model.feature_importances_)
+                importance_values.append(
+                    model.feature_importances_
+                )
 
         results.sort(
             key=lambda x: x["f1_score"],
@@ -736,7 +747,6 @@ def ensemble_lab():
 
         feature_names = preprocessor.get_feature_names_out()
 
-        # Average feature importance across the individual tree models
         average_importance = (
             sum(importance_values) / len(importance_values)
         )
