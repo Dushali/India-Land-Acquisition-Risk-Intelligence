@@ -1,7 +1,6 @@
 
 from sklearn.metrics import classification_report
 from flask import Flask, request, jsonify
-from flask_cors import CORS
 import pandas as pd
 import numpy as np
 import joblib
@@ -60,7 +59,16 @@ from sklearn.metrics import (
 from sklearn.metrics import classification_report
 
 app = Flask(__name__)
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+from flask_cors import CORS
+
+CORS(app, resources={
+    r"/api/*": {
+        "origins": [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173"
+        ]
+    }
+})
 
 
 MODEL_DIR = "models"
