@@ -60,7 +60,7 @@ from sklearn.metrics import (
 from sklearn.metrics import classification_report
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 
 MODEL_DIR = "models"
