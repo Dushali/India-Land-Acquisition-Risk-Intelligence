@@ -932,6 +932,8 @@ def regression_lab():
             "error": str(e)
         }), 500
 @app.route("/api/hyperparameter-tuning")
+@app.route("/api/hyperparameter-tuning")
+@app.route("/api/hyperparameter-tuning")
 def hyperparameter_tuning():
 
     try:
@@ -954,8 +956,19 @@ def hyperparameter_tuning():
             "procedural_delay_days"
         ]
 
+        # Reduce dataset size for cloud execution
+        if len(X) > 1200:
+            X, _, y, _ = train_test_split(
+                X,
+                y,
+                train_size=1200,
+                random_state=42,
+                stratify=y
+            )
+
         X_train, X_test, y_train, y_test = train_test_split(
-            X, y,
+            X,
+            y,
             test_size=0.2,
             random_state=42,
             stratify=y
@@ -982,22 +995,19 @@ def hyperparameter_tuning():
             ]
         )
 
-        # Limit cross-validation workload for low-memory deployment
-        cv_folds = min(2, int(y_train.value_counts().min()))
+        cv_folds = 2
 
-        if cv_folds < 2:
-            return jsonify({
-                "error": "Insufficient class samples for cross-validation."
-            }), 400
-
-        # Lightweight Grid Search: Logistic Regression
+        # Logistic Regression Grid Search
         logistic_pipeline = Pipeline([
             ("preprocessor", preprocessor),
-            ("classifier", LogisticRegression(max_iter=500))
+            ("classifier", LogisticRegression(
+                max_iter=200,
+                solver="liblinear"
+            ))
         ])
 
         logistic_grid = {
-            "classifier__C": [0.1, 1, 10],
+            "classifier__C": [0.1, 1],
             "classifier__class_weight": [None, "balanced"]
         }
 
@@ -1011,7 +1021,7 @@ def hyperparameter_tuning():
 
         grid_search.fit(X_train, y_train)
 
-        # Lightweight Randomized Search: Random Forest
+        # Random Forest Randomized Search
         rf_pipeline = Pipeline([
             ("preprocessor", preprocessor),
             ("classifier", RandomForestClassifier(
@@ -1021,10 +1031,10 @@ def hyperparameter_tuning():
         ])
 
         rf_parameters = {
-            "classifier__n_estimators": [50, 75, 100],
-            "classifier__max_depth": [5, 10, 15],
-            "classifier__min_samples_split": [2, 5, 10],
-            "classifier__min_samples_leaf": [1, 2, 4],
+            "classifier__n_estimators": [30, 50],
+            "classifier__max_depth": [5, 10],
+            "classifier__min_samples_split": [2, 5],
+            "classifier__min_samples_leaf": [1, 2],
             "classifier__max_features": ["sqrt"],
             "classifier__class_weight": [None, "balanced"]
         }
@@ -1032,7 +1042,7 @@ def hyperparameter_tuning():
         random_search = RandomizedSearchCV(
             rf_pipeline,
             rf_parameters,
-            n_iter=3,
+            n_iter=2,
             cv=cv_folds,
             scoring="f1_weighted",
             random_state=42,
@@ -1046,7 +1056,9 @@ def hyperparameter_tuning():
                 "search_method": "GridSearchCV",
                 "algorithm": "Logistic Regression",
                 "best_params": grid_search.best_params_,
-                "best_cv_score": round(float(grid_search.best_score_), 4),
+                "best_cv_score": round(
+                    float(grid_search.best_score_), 4
+                ),
                 "test_f1_score": round(
                     float(f1_score(
                         y_test,
@@ -1059,7 +1071,9 @@ def hyperparameter_tuning():
                 "search_method": "RandomizedSearchCV",
                 "algorithm": "Random Forest",
                 "best_params": random_search.best_params_,
-                "best_cv_score": round(float(random_search.best_score_), 4),
+                "best_cv_score": round(
+                    float(random_search.best_score_), 4
+                ),
                 "test_f1_score": round(
                     float(f1_score(
                         y_test,
@@ -1076,6 +1090,7 @@ def hyperparameter_tuning():
             "train_size": int(len(X_train)),
             "test_size": int(len(X_test)),
             "scoring": "Weighted F1 Score",
+            "dataset_used": int(len(X)),
             "disclaimer": "Hyperparameters were tuned using synthetic land acquisition data. Results are experimental and not real-world validation."
         })
 
