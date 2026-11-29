@@ -1002,7 +1002,7 @@ def hyperparameter_tuning():
             ("preprocessor", preprocessor),
             ("classifier", LogisticRegression(
                 max_iter=200,
-                solver="liblinear"
+                solver="lbfgs"
             ))
         ])
 
