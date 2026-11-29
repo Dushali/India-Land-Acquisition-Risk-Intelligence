@@ -982,22 +982,22 @@ def hyperparameter_tuning():
             ]
         )
 
-        cv_folds = min(3, int(y_train.value_counts().min()))
+        # Limit cross-validation workload for low-memory deployment
+        cv_folds = min(2, int(y_train.value_counts().min()))
 
         if cv_folds < 2:
             return jsonify({
                 "error": "Insufficient class samples for cross-validation."
             }), 400
 
-        # Grid Search: Logistic Regression
+        # Lightweight Grid Search: Logistic Regression
         logistic_pipeline = Pipeline([
             ("preprocessor", preprocessor),
-            ("classifier", LogisticRegression(max_iter=2000))
+            ("classifier", LogisticRegression(max_iter=500))
         ])
 
         logistic_grid = {
-            "classifier__C": [0.01, 0.1, 1, 10, 100],
-            "classifier__solver": ["lbfgs"],
+            "classifier__C": [0.1, 1, 10],
             "classifier__class_weight": [None, "balanced"]
         }
 
@@ -1006,34 +1006,37 @@ def hyperparameter_tuning():
             logistic_grid,
             cv=cv_folds,
             scoring="f1_weighted",
-            n_jobs=-1
+            n_jobs=1
         )
 
         grid_search.fit(X_train, y_train)
 
-        # Randomized Search: Random Forest
+        # Lightweight Randomized Search: Random Forest
         rf_pipeline = Pipeline([
             ("preprocessor", preprocessor),
-            ("classifier", RandomForestClassifier(random_state=42))
+            ("classifier", RandomForestClassifier(
+                random_state=42,
+                n_jobs=1
+            ))
         ])
 
         rf_parameters = {
-            "classifier__n_estimators": randint(100, 301),
-            "classifier__max_depth": [None, 5, 10, 15, 20],
-            "classifier__min_samples_split": randint(2, 11),
-            "classifier__min_samples_leaf": randint(1, 5),
-            "classifier__max_features": ["sqrt", "log2"],
+            "classifier__n_estimators": [50, 75, 100],
+            "classifier__max_depth": [5, 10, 15],
+            "classifier__min_samples_split": [2, 5, 10],
+            "classifier__min_samples_leaf": [1, 2, 4],
+            "classifier__max_features": ["sqrt"],
             "classifier__class_weight": [None, "balanced"]
         }
 
         random_search = RandomizedSearchCV(
             rf_pipeline,
             rf_parameters,
-            n_iter=10,
+            n_iter=3,
             cv=cv_folds,
             scoring="f1_weighted",
             random_state=42,
-            n_jobs=-1
+            n_jobs=1
         )
 
         random_search.fit(X_train, y_train)
