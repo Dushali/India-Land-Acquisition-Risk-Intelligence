@@ -1,7 +1,8 @@
+
 import axios from 'axios'
 
 const API = axios.create({
-  baseURL: 'http://127.0.0.1:5000/api',
+  baseURL: 'https://land-acquisition-risk-intelligence-india.onrender.com/api',
 })
 
 export const getDashboard = () => API.get('/dashboard')
@@ -11,3 +12,4 @@ export const getFeatureImportance = () => API.get('/feature-importance')
 export const predictRisk = (data) => API.post('/predict', data)
 
 export default API
+
