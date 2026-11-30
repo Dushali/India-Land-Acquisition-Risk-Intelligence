@@ -9,6 +9,7 @@ import os
 from sklearn.model_selection import KFold, StratifiedKFold, cross_validate
 import io
 from flask import send_file
+classification_lab_cache = None
 
 from statsmodels.tsa.arima.model import ARIMA
 from statsmodels.tsa.statespace.sarimax import SARIMAX
@@ -370,12 +371,15 @@ def data_lab():
 @app.route("/api/classification-lab")
 def classification_lab():
 
+    global classification_lab_cache
+
+    if classification_lab_cache is not None:
+        return jsonify(classification_lab_cache)
+
     try:
-        # Features and target
         X = df[FEATURES].copy()
         y = df["risk_level"].copy()
 
-        # Categorical and numerical features
         categorical_features = [
             "state",
             "district",
@@ -392,7 +396,6 @@ def classification_lab():
             "procedural_delay_days"
         ]
 
-        # Train-test split
         X_train, X_test, y_train, y_test = train_test_split(
             X,
             y,
@@ -401,7 +404,6 @@ def classification_lab():
             stratify=y
         )
 
-        # Preprocessing
         preprocessor = ColumnTransformer(
             transformers=[
                 (
@@ -423,18 +425,19 @@ def classification_lab():
             ]
         )
 
-        # Classification algorithms
         models = {
             "Logistic Regression": LogisticRegression(
-                max_iter=2000
+                max_iter=500
             ),
 
             "KNN": KNeighborsClassifier(
-                n_neighbors=5
+                n_neighbors=5,
+                n_jobs=1
             ),
 
             "Decision Tree": DecisionTreeClassifier(
-                max_depth=10,
+                max_depth=6,
+                min_samples_leaf=4,
                 random_state=42
             ),
 
@@ -450,14 +453,15 @@ def classification_lab():
 
         for name, model in models.items():
 
-            # GaussianNB requires dense data
             if name == "Naive Bayes":
                 current_preprocessor = ColumnTransformer(
                     transformers=[
                         (
                             "categorical",
                             Pipeline([
-                                ("imputer", SimpleImputer(strategy="most_frequent")),
+                                ("imputer", SimpleImputer(
+                                    strategy="most_frequent"
+                                )),
                                 ("encoder", OneHotEncoder(
                                     handle_unknown="ignore",
                                     sparse_output=False
@@ -468,7 +472,9 @@ def classification_lab():
                         (
                             "numerical",
                             Pipeline([
-                                ("imputer", SimpleImputer(strategy="median")),
+                                ("imputer", SimpleImputer(
+                                    strategy="median"
+                                )),
                                 ("scaler", StandardScaler())
                             ]),
                             numerical_features
@@ -483,29 +489,31 @@ def classification_lab():
                 ("model", model)
             ])
 
-            # Train
             pipeline.fit(X_train, y_train)
 
-            # Predict
             predictions = pipeline.predict(X_test)
             probabilities = pipeline.predict_proba(X_test)
+
             roc_curves = {}
 
             for class_name in ["Low", "Medium", "High"]:
+
                 class_index = list(pipeline.classes_).index(class_name)
 
                 fpr, tpr, thresholds = roc_curve(
                     (y_test == class_name).astype(int),
                     probabilities[:, class_index]
-                    )
+                )
 
                 roc_curves[class_name] = {
                     "fpr": fpr.tolist(),
                     "tpr": tpr.tolist()
                 }
 
-            # Metrics
-            accuracy = accuracy_score(y_test, predictions)
+            accuracy = accuracy_score(
+                y_test,
+                predictions
+            )
 
             precision = precision_score(
                 y_test,
@@ -540,14 +548,15 @@ def classification_lab():
                 predictions,
                 labels=["Low", "Medium", "High"]
             )
+
             report = classification_report(
-    y_test,
-    predictions,
-    labels=["Low", "Medium", "High"],
-    target_names=["Low", "Medium", "High"],
-    output_dict=True,
-    zero_division=0
-)
+                y_test,
+                predictions,
+                labels=["Low", "Medium", "High"],
+                target_names=["Low", "Medium", "High"],
+                output_dict=True,
+                zero_division=0
+            )
 
             results.append({
                 "algorithm": name,
@@ -561,25 +570,27 @@ def classification_lab():
                 "roc_curves": roc_curves
             })
 
-        # Sort algorithms by F1-score
         results.sort(
             key=lambda x: x["f1_score"],
             reverse=True
         )
 
-        return jsonify({
+        response_data = {
             "results": results,
             "classes": ["Low", "Medium", "High"],
             "train_size": len(X_train),
             "test_size": len(X_test),
             "disclaimer": "Evaluation is performed on synthetic data and does not represent validated real-world performance."
-        })
+        }
+
+        classification_lab_cache = response_data
+
+        return jsonify(response_data)
 
     except Exception as e:
         return jsonify({
             "error": str(e)
         }), 500
-
 
 @app.route("/api/ensemble-lab")
 def ensemble_lab():
