@@ -113,82 +113,44 @@ def create_preprocessor():
 experiments = [
 
     {
-        "name": "Random Forest - 200 Trees",
+        "name": "Random Forest - 100 Trees",
         "model": RandomForestClassifier(
-            n_estimators=200,
-            max_depth=16,
-            min_samples_leaf=2,
+            n_estimators=100,
+            max_depth=12,
+            min_samples_leaf=4,
             max_features="sqrt",
             class_weight=None,
             random_state=42,
-            n_jobs=-1
+            n_jobs=1
         )
     },
 
     {
-        "name": "Random Forest - 300 Trees",
+        "name": "Random Forest - 150 Trees",
         "model": RandomForestClassifier(
-            n_estimators=300,
-            max_depth=20,
-            min_samples_leaf=2,
+            n_estimators=150,
+            max_depth=14,
+            min_samples_leaf=4,
             max_features="sqrt",
             class_weight=None,
             random_state=42,
-            n_jobs=-1
+            n_jobs=1
         )
     },
 
     {
-        "name": "Random Forest - Balanced",
-        "model": RandomForestClassifier(
-            n_estimators=200,
-            max_depth=16,
-            min_samples_leaf=2,
-            max_features="sqrt",
-            class_weight="balanced",
-            random_state=42,
-            n_jobs=-1
-        )
-    },
-
-    {
-        "name": "Extra Trees - 200 Trees",
+        "name": "Extra Trees - 150 Trees",
         "model": ExtraTreesClassifier(
-            n_estimators=200,
-            max_depth=16,
-            min_samples_leaf=2,
+            n_estimators=150,
+            max_depth=14,
+            min_samples_leaf=4,
             max_features="sqrt",
             class_weight=None,
             random_state=42,
-            n_jobs=-1
-        )
-    },
-
-    {
-        "name": "Extra Trees - 300 Trees",
-        "model": ExtraTreesClassifier(
-            n_estimators=300,
-            max_depth=20,
-            min_samples_leaf=2,
-            max_features="sqrt",
-            class_weight=None,
-            random_state=42,
-            n_jobs=-1
-        )
-    },
-
-    {
-        "name": "Random Forest - Deeper",
-        "model": RandomForestClassifier(
-            n_estimators=200,
-            max_depth=None,
-            min_samples_leaf=3,
-            max_features="sqrt",
-            class_weight=None,
-            random_state=42,
-            n_jobs=-1
+            n_jobs=1
         )
     }
+
 ]
 
 
