@@ -1,4 +1,5 @@
-
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
 import os
 import json
 import joblib
@@ -125,13 +126,44 @@ def health():
 @app.route("/api/states")
 def get_states():
 
-    states = sorted(
-        df["state"].dropna().unique().tolist()
-    )
+    try:
 
-    return jsonify({
-        "states": states
-    })
+        state_analytics = (
+            df.groupby("state")
+            .agg(
+                total_projects=("state", "size"),
+                average_delay_days=("delay_days", "mean"),
+                low_risk_count=("risk_level", lambda x: (x == "Low").sum()),
+                medium_risk_count=("risk_level", lambda x: (x == "Medium").sum()),
+                high_risk_count=("risk_level", lambda x: (x == "High").sum())
+            )
+            .reset_index()
+        )
+
+        state_analytics["average_delay_days"] = (
+            state_analytics["average_delay_days"].round(2)
+        )
+
+        state_analytics = (
+            state_analytics.sort_values(
+                "total_projects",
+                ascending=False
+            )
+        )
+
+        return jsonify({
+
+            "state_analytics": (
+                state_analytics.to_dict(orient="records")
+            )
+
+        })
+
+    except Exception as e:
+
+        return jsonify({
+            "error": str(e)
+        }), 500
 
 @app.route("/api/dashboard")
 def dashboard():
@@ -288,36 +320,224 @@ def data_lab():
 
     try:
 
+        # =========================================
+        # DATASET OVERVIEW
+        # =========================================
+
+        overview = {
+            "rows": int(df.shape[0]),
+            "columns": int(df.shape[1]),
+            "duplicate_rows": int(df.duplicated().sum())
+        }
+
+        # =========================================
+        # MISSING VALUES
+        # =========================================
+
+        missing_values = {
+            col: int(value)
+            for col, value in df.isnull().sum().items()
+        }
+
+        # =========================================
+        # RISK CLASS DISTRIBUTION
+        # =========================================
+
+        class_distribution = {
+            str(key): int(value)
+            for key, value in df["risk_level"]
+            .value_counts()
+            .items()
+        }
+
+        # =========================================
+        # NUMERICAL STATISTICS
+        # =========================================
+
+        numerical_df = df.select_dtypes(
+            include=np.number
+        )
+
+        statistics = (
+            numerical_df.describe()
+            .T[["mean", "std", "min", "max"]]
+            .fillna(0)
+            .to_dict(orient="index")
+        )
+
+        # =========================================
+        # OUTLIER ANALYSIS (IQR)
+        # =========================================
+
+        outliers = {}
+
+        for col in numerical_df.columns:
+
+            series = numerical_df[col].dropna()
+
+            if len(series) == 0:
+                outliers[col] = 0
+                continue
+
+            q1 = series.quantile(0.25)
+            q3 = series.quantile(0.75)
+
+            iqr = q3 - q1
+
+            lower = q1 - 1.5 * iqr
+            upper = q3 + 1.5 * iqr
+
+            count = (
+                (series < lower) |
+                (series > upper)
+            ).sum()
+
+            outliers[col] = int(count)
+
+        # =========================================
+        # FEATURE ENGINEERING
+        # =========================================
+
+        engineered = df.copy()
+
+        villages = (
+            engineered["affected_villages"]
+            .replace(0, np.nan)
+        )
+
+        engineered["objections_per_village"] = (
+            engineered["objections"] / villages
+        )
+
+        engineered["litigation_per_village"] = (
+            engineered["litigation_cases"] / villages
+        )
+
+        engineered = engineered.replace(
+            [np.inf, -np.inf],
+            np.nan
+        )
+
+        new_features = [
+            "objections_per_village",
+            "litigation_per_village"
+        ]
+
+        feature_sample = (
+            engineered[
+                [
+                    "state",
+                    "affected_villages",
+                    "objections",
+                    "litigation_cases",
+                    "objections_per_village",
+                    "litigation_per_village"
+                ]
+            ]
+            .head(10)
+            .fillna(0)
+            .round(2)
+            .to_dict(orient="records")
+        )
+
+
+        pca_features = [
+                    "area_acres",
+                    "affected_villages",
+                    "objections",
+                    "litigation_cases",
+                    "compensation_amount_lakh",
+                    "procedural_delay_days"
+                ]
+
+        pca_data = (
+        df[pca_features + ["risk_level"]]
+            .replace([np.inf, -np.inf], np.nan)
+            .dropna()
+        )
+
+        pca_sample = pca_data.sample(
+        n=min(1000, len(pca_data)),
+        random_state=42
+            )
+
+        X_pca = pca_sample[pca_features]
+
+        scaler = StandardScaler()
+
+        scaled_data = scaler.fit_transform(X_pca)
+
+        pca_model = PCA(n_components=2)
+
+        components = pca_model.fit_transform(
+            scaled_data
+        )
+
+        pca_points = [
+
+            {
+                "PC1": float(components[i][0]),
+                "PC2": float(components[i][1]),
+                "risk": str(
+                    pca_sample["risk_level"].iloc[i]
+                )
+            }
+
+            for i in range(
+                min(500, len(components))
+            )
+        ]
+
+        explained_variance = (
+            pca_model.explained_variance_ratio_
+        )
+
+        pca = {
+
+            "components": 2,
+
+            "explained_variance": [
+                float(explained_variance[0]),
+                float(explained_variance[1])
+            ],
+
+            "total_variance": float(
+                explained_variance.sum()
+            ),
+
+            "points": pca_points
+        }
+
+        # =========================================
+        # FINAL RESPONSE
+        # =========================================
+
         summary = {
 
-            "rows": int(df.shape[0]),
+            "overview": overview,
 
-            "columns": int(df.shape[1]),
+            "missing_values": missing_values,
 
-            "column_names": df.columns.tolist(),
+            "class_distribution": class_distribution,
 
-            "missing_values": {
-                col: int(value)
+            "statistics": statistics,
 
-                for col, value in (
-                    df.isnull().sum().items()
-                )
+            "outliers": outliers,
+
+            "feature_engineering": {
+
+                "new_features": new_features,
+
+                "sample": feature_sample
             },
 
-            "risk_distribution": {
-                str(key): int(value)
+            "pca": pca,
 
-                for key, value in (
-                    df["risk_level"]
-                    .value_counts()
-                    .items()
-                )
-            },
-
-            "data_preview": (
-                df.head(10)
-                .fillna("")
-                .to_dict(orient="records")
+            "disclaimer": (
+                "The dataset is synthetic and is intended "
+                "for academic and research demonstration. "
+                "Statistical analysis, outliers and PCA "
+                "are exploratory."
             )
         }
 
