@@ -1,22 +1,32 @@
+
 import BatchAnalysis from './BatchAnalysis'
-import PipeLineLab from './PipeLineLab'
-import CrossValidationLab from './CrossValidationLab'
-import TimeSeriesLab from './TimeSeriesLab'
 import EnsembleLab from './EnsembleLab'
-import HyperparameterTuning from './HyperparameterTuning'
-import RegressionLab from './RegressionLab'
-import ClassificationLab from './ClassificationLab'
 import DataLab from './DataLab'
 import Analytics from './Analytics'
 import RiskPrediction from './RiskPrediction'
 import StateExplorer from './StateExplorer'
+
 import { useEffect, useState } from 'react'
+
 import {
-  LayoutDashboard, Map, BrainCircuit, ChartColumn, Upload, Menu, Bell,
-  Search, ArrowUpRight, AlertTriangle, Clock, FolderKanban, ShieldCheck,
-  LoaderCircle, TrendingUp, ChevronDown, 
+  LayoutDashboard,
+  Map,
+  BrainCircuit,
+  ChartColumn,
+  Menu,
+  Bell,
+  Search,
+  ArrowUpRight,
+  AlertTriangle,
+  Clock,
+  FolderKanban,
+  ShieldCheck,
+  LoaderCircle,
+  ChevronDown,
 } from 'lucide-react'
+
 import { getDashboard } from './api'
+
 
 function App() {
   const [activePage, setActivePage] = useState('Overview')
@@ -32,7 +42,8 @@ function App() {
       .finally(() => setLoading(false))
   }, [])
 
-  const navItems = [
+  
+const navItems = [
   { label: 'Overview', icon: LayoutDashboard, type: 'page' },
   { label: 'State Explorer', icon: Map, type: 'page' },
 
@@ -51,20 +62,12 @@ function App() {
   },
 
   {
-  label: 'Machine Learning Labs',
-  icon: BrainCircuit,
-  type: 'group',
-  items: [
-    'Classification Lab',
-    'Regression Lab',
-    'Ensemble & Explainability',
-    'Hyperparameter Tuning Lab',
-    'Time Series Lab',
-    'Cross Validation Lab',
-    'Pipeline Completion Lab',
-    ],
+    label: 'Model Performance & Explainability',
+    icon: BrainCircuit,
+    type: 'page',
   },
 ]
+
 
   if (loading) {
     return (
@@ -230,33 +233,9 @@ function App() {
           <div className="p-5 lg:p-8">
             <DataLab />
           </div>
-        ) : activePage === 'Classification Lab' ? (
-          <div className="p-5 lg:p-8">
-            <ClassificationLab />
-          </div>
-        ): activePage === 'Regression Lab' ? (
-          <div className="p-5 lg:p-8">
-            <RegressionLab />
-          </div>
-        ) : activePage === 'Ensemble & Explainability' ? (
+        ) : activePage === 'Model Performance & Explainability' ? (
           <div className="p-5 lg:p-8">
             <EnsembleLab />
-          </div>
-        ) : activePage === 'Hyperparameter Tuning Lab' ? (
-          <div className="p-5 lg:p-8">
-            <HyperparameterTuning />
-          </div>
-        ) : activePage === 'Time Series Lab' ? (
-          <div className="p-5 lg:p-8">
-            <TimeSeriesLab />
-          </div>
-        ) : activePage === 'Cross Validation Lab' ? (
-          <div className="p-5 lg:p-8">
-            <CrossValidationLab />
-          </div>
-        ) : activePage === 'Pipeline Completion Lab' ? (
-          <div className="p-5 lg:p-8">
-            <PipeLineLab />
           </div>
         ) : activePage === 'Overview' ? (
           <div className="p-5 lg:p-8">
@@ -447,9 +426,6 @@ function App() {
   )
 }
 
-function DatabaseIcon(props) {
-  return <FolderKanban {...props} />
-}
 
 function StatCard({ title, value, icon: Icon, color, subtitle }) {
   const colors = {
