@@ -9,7 +9,7 @@ import {
   Award, ShieldCheck, ChartColumn, Info
 } from 'lucide-react'
 
-const API_URL = 'http://127.0.0.1:5000/api/cross-validation'
+const API_URL = 'https://land-acquisition-risk-intelligence-india.onrender.com/api/cross-validation'
 
 export default function CrossValidationLab() {
 
