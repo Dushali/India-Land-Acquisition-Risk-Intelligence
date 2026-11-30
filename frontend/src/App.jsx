@@ -256,7 +256,7 @@ function App() {
           </div>
         ) : activePage === 'Pipeline Completion Lab' ? (
           <div className="p-5 lg:p-8">
-            <PipelineLab />
+            <PipeLineLab />
           </div>
         ) : activePage === 'Overview' ? (
           <div className="p-5 lg:p-8">
