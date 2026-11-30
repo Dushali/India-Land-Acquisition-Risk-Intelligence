@@ -1,5 +1,5 @@
 import BatchAnalysis from './BatchAnalysis'
-import PipelineLab from './PipelineLab'
+import PipeLineLab from './PipeLineLab'
 import CrossValidationLab from './CrossValidationLab'
 import TimeSeriesLab from './TimeSeriesLab'
 import EnsembleLab from './EnsembleLab'
