@@ -2,156 +2,133 @@
 import { useEffect, useState } from 'react'
 import { getMetrics, getFeatureImportance } from './api'
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer
 } from 'recharts'
-import {
-  ChartColumn, BrainCircuit, Target, Activity, LoaderCircle, AlertTriangle,
-} from 'lucide-react'
+import { Activity, Target, ShieldCheck, Award, TrendingUp } from 'lucide-react'
 
-function Analytics() {
+const Analytics = () => {
   const [metrics, setMetrics] = useState(null)
   const [features, setFeatures] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([getMetrics(), getFeatureImportance()])
-      .then(([metricRes, featureRes]) => {
-        setMetrics(metricRes.data)
+    const loadAnalytics = async () => {
+      try {
+        const [metricsRes, featuresRes] = await Promise.all([
+          getMetrics(),
+          getFeatureImportance()
+        ])
 
-        const raw = featureRes.data
-        const featureData = Array.isArray(raw)
-          ? raw
-          : raw?.features || raw?.feature_importance || raw?.data || []
+        setMetrics(metricsRes.data)
+
+        const featureData = featuresRes.data?.feature_importance ||
+          featuresRes.data?.features ||
+          featuresRes.data || []
 
         setFeatures(
-          featureData.map((item) => ({
-            name: item.feature || item.name || item.feature_name,
-            importance: Number(item.importance ?? item.value ?? item.score ?? 0),
-          }))
+          Array.isArray(featureData)
+            ? featureData
+                .map(item => ({
+                  ffeature: item.feature
+                  .replace(/^num__/, '')
+                  .replace(/^cat__/, '')
+                  .replaceAll('_', ' ')
+                  .replace(/\b\w/g, char => char.toUpperCase()),
+                  importance: Number(item.importance)
+                }))
+                .sort((a, b) => b.importance - a.importance)
+                .slice(0, 10)
+            : []
         )
-      })
-      .catch(() => setError('Unable to load analytics data. Check your backend.'))
-      .finally(() => setLoading(false))
+      } catch (err) {
+        setError('Unable to load analytics. Please check the backend connection.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadAnalytics()
   }, [])
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center py-24">
-        <LoaderCircle className="animate-spin text-blue-600" size={35} />
-      </div>
-    )
-  }
+  const report = metrics?.classification_report || {}
+  const weighted = report['weighted avg'] || report['weighted_avg'] || {}
 
-  const classifier =
-    metrics?.accuracy ??
-    metrics?.classification_accuracy ??
-    metrics?.classifier_accuracy
+  const accuracy = Number(
+  metrics?.classification_accuracy ??
+  metrics?.accuracy ??
+  metrics?.test_accuracy ??
+  0
+  )
+  const precision = Number(metrics?.precision ?? weighted.precision ?? 0)
+  const recall = Number(metrics?.recall ?? weighted.recall ?? 0)
+  const f1 = Number(metrics?.f1_score ?? metrics?.f1 ?? weighted['f1-score'] ?? weighted.f1_score ?? 0)
 
-  const mae = metrics?.mae ?? metrics?.regression_mae
-  const rmse = metrics?.rmse ?? metrics?.regression_rmse
-  const r2 = metrics?.r2 ?? metrics?.r_squared ?? metrics?.regression_r2
+  const formatPercent = value =>
+    `${(value <= 1 ? value * 100 : value).toFixed(2)}%`
 
   const cards = [
-    {
-      title: 'Model Accuracy',
-      value: classifier !== undefined
-        ? `${(Number(classifier) <= 1 ? Number(classifier) * 100 : Number(classifier)).toFixed(2)}%`
-        : 'N/A',
-      subtitle: 'Risk classification',
-      icon: Target,
-      color: 'blue',
-    },
-    {
-      title: 'Mean Absolute Error',
-      value: mae !== undefined ? `${Number(mae).toFixed(2)} days` : 'N/A',
-      subtitle: 'Average prediction error',
-      icon: Activity,
-      color: 'amber',
-    },
-    {
-      title: 'Root Mean Squared Error',
-      value: rmse !== undefined ? `${Number(rmse).toFixed(2)} days` : 'N/A',
-      subtitle: 'Regression error',
-      icon: ChartColumn,
-      color: 'purple',
-    },
-    {
-      title: 'R² Score',
-      value: r2 !== undefined ? Number(r2).toFixed(4) : 'N/A',
-      subtitle: 'Regression performance',
-      icon: BrainCircuit,
-      color: 'green',
-    },
+    { title: 'Accuracy', value: accuracy, icon: Target },
+    { title: 'Precision', value: precision, icon: ShieldCheck },
+    { title: 'Recall', value: recall, icon: Activity },
+    { title: 'F1 Score', value: f1, icon: Award }
   ]
 
-  const styles = {
-    blue: 'bg-blue-50 text-blue-600',
-    amber: 'bg-amber-50 text-amber-600',
-    purple: 'bg-purple-50 text-purple-600',
-    green: 'bg-green-50 text-green-600',
+  if (loading) {
+    return <div className="p-8 text-center text-slate-500">Loading analytics...</div>
+  }
+
+  if (error) {
+    return <div className="p-8 text-center text-red-600">{error}</div>
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">
-          Model Analytics
-        </h1>
-        <p className="text-sm text-slate-500 mt-2">
-          Performance metrics and feature analysis of the ML models.
+        <h1 className="text-2xl font-bold text-slate-800">Analytics</h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Classification performance and important prediction features
         </p>
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl">
-          {error}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        {cards.map((card) => {
-          const Icon = card.icon
-          return (
-            <div
-              key={card.title}
-              className="bg-white border border-slate-200 rounded-2xl p-5"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="text-sm text-slate-500">{card.title}</p>
-                  <h3 className="text-2xl font-bold mt-3">{card.value}</h3>
-                </div>
-                <div className={`p-3 rounded-xl ${styles[card.color]}`}>
-                  <Icon size={22} />
-                </div>
-              </div>
-              <p className="text-xs text-slate-400 mt-4">{card.subtitle}</p>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map(({ title, value, icon: Icon }) => (
+          <div
+            key={title}
+            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-slate-500">{title}</p>
+              <Icon size={20} className="text-blue-600" />
             </div>
-          )
-        })}
+            <p className="mt-3 text-3xl font-bold text-slate-800">
+              {formatPercent(value)}
+            </p>
+          </div>
+        ))}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
-        <div className="mb-6">
-          <h2 className="font-semibold text-lg">Feature Importance</h2>
-          <p className="text-sm text-slate-400 mt-1">
-            Factors contributing to the model predictions
-          </p>
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-5 flex items-center gap-2">
+          <TrendingUp className="text-blue-600" size={21} />
+          <h2 className="text-lg font-semibold text-slate-800">
+            Feature Importance
+          </h2>
         </div>
 
         {features.length > 0 ? (
-          <ResponsiveContainer width="100%" height={400}>
+          <ResponsiveContainer width="100%" height={350}>
             <BarChart
               data={features}
               layout="vertical"
-              margin={{ left: 20, right: 30 }}
+              margin={{ top: 5, right: 25, left: 35, bottom: 5 }}
             >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} />
               <XAxis type="number" />
               <YAxis
-                dataKey="name"
                 type="category"
+                dataKey="feature"
                 width={150}
                 tick={{ fontSize: 12 }}
               />
@@ -164,57 +141,16 @@ function Analytics() {
             </BarChart>
           </ResponsiveContainer>
         ) : (
-          <p className="text-slate-400 text-sm py-10 text-center">
-            No feature importance data available.
+          <p className="py-8 text-center text-slate-500">
+            Feature importance data unavailable.
           </p>
         )}
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
-        <h2 className="font-semibold text-lg mb-4">Understanding the Metrics</h2>
-
-        <div className="space-y-4 text-sm text-slate-600">
-          <div>
-            <p className="font-medium text-slate-800">Accuracy</p>
-            <p className="mt-1">
-              Measures the proportion of risk classifications that match the
-              test labels.
-            </p>
-          </div>
-
-          <div>
-            <p className="font-medium text-slate-800">MAE</p>
-            <p className="mt-1">
-              Measures the average absolute difference between predicted and
-              actual delay days. Lower values indicate less error.
-            </p>
-          </div>
-
-          <div>
-            <p className="font-medium text-slate-800">RMSE</p>
-            <p className="mt-1">
-              Penalizes larger prediction errors more heavily than MAE.
-            </p>
-          </div>
-
-          <div>
-            <p className="font-medium text-slate-800">R² Score</p>
-            <p className="mt-1">
-              Indicates how much variation in the target delay values is
-              explained by the regression model.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-        <AlertTriangle className="text-amber-600 shrink-0" size={20} />
-        <p className="text-xs leading-5 text-amber-800">
-          These metrics and feature importance values are based on synthetic
-          data and are not validated against official government records.
-          They should not be interpreted as real-world model performance.
-        </p>
-      </div>
+      <p className="text-xs text-slate-500">
+        Note: Model evaluation is based on a synthetically generated dataset.
+        Results are for academic demonstration purposes.
+      </p>
     </div>
   )
 }

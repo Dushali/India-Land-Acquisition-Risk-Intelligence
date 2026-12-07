@@ -65,17 +65,28 @@
         {
             "model": "Random Forest - 150 Trees",
             "validation_accuracy": 0.814,
-            "training_time_seconds": 43.57
+            "training_time_seconds": 36.13
         },
         {
             "model": "Random Forest - 100 Trees",
             "validation_accuracy": 0.8097,
-            "training_time_seconds": 7.53
+            "training_time_seconds": 10.76
         },
         {
             "model": "Extra Trees - 150 Trees",
             "validation_accuracy": 0.7931,
-            "training_time_seconds": 41.15
+            "training_time_seconds": 11.55
         }
-    ]
+    ],
+    "regression_metrics": {
+        "mae": 63.472260552875916,
+        "rmse": 79.6879493021539,
+        "r2": 0.7640814835137819,
+        "training_records": 40000,
+        "testing_records": 10000,
+        "target": "delay_days"
+    },
+    "mae": 63.472260552875916,
+    "rmse": 79.6879493021539,
+    "r2": 0.7640814835137819
 }

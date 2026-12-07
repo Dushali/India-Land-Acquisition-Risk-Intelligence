@@ -432,6 +432,25 @@ print("\nRegression results:")
 print("MAE:", round(mae, 2))
 print("RMSE:", round(rmse, 2))
 print("R2:", round(r2, 4))
+# Add regression metrics to the existing metrics.json
+metrics["regression_metrics"] = {
+    "mae": float(mae),
+    "rmse": float(rmse),
+    "r2": float(r2),
+    "training_records": int(len(X_train_reg)),
+    "testing_records": int(len(X_test_reg)),
+    "target": "delay_days"
+}
+
+# Also store flat keys for frontend compatibility
+metrics["mae"] = float(mae)
+metrics["rmse"] = float(rmse)
+metrics["r2"] = float(r2)
+
+with open(metrics_path, "w") as f:
+    json.dump(metrics, f, indent=4)
+
+print("Classification and regression metrics updated successfully.")
 
 joblib.dump(
     regressor,

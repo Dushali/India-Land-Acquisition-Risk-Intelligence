@@ -131,7 +131,17 @@ export default function BatchAnalysis() {
     window.URL.revokeObjectURL(url)
   }
 
-  const distribution = data?.risk_distribution || []
+  const summary = data?.summary || {}
+
+const distribution = Object.entries(
+  summary.risk_distribution || {}
+).map(([risk_level, count]) => ({
+  risk_level,
+  count,
+  percentage: summary.total_projects
+    ? ((count / summary.total_projects) * 100).toFixed(1)
+    : 0,
+}))
 
   const filteredResults = (data?.results || []).filter(row => {
     const riskMatch =
@@ -264,7 +274,7 @@ export default function BatchAnalysis() {
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <MetricCard
               title="Total Projects"
-              value={data.total_projects}
+              value={summary.total_projects ?? 0}
               icon={Database}
               color="bg-blue-100 text-blue-600"
             />
@@ -285,7 +295,7 @@ export default function BatchAnalysis() {
 
             <MetricCard
               title="Avg. Confidence"
-              value={`${data.average_confidence}%`}
+              value={`${summary.average_confidence ?? 0}%`}
               icon={CheckCircle2}
               color="bg-emerald-100 text-emerald-600"
             />
@@ -422,7 +432,9 @@ export default function BatchAnalysis() {
                           {row.administrative_stage}
                         </td>
                         <td className="p-3 text-slate-700">
-                          {row.procedural_delay_days}
+                          {row.predicted_delay_days != null
+                            ? `${row.predicted_delay_days} days`
+                          : 'N/A'}
                         </td>
                         <td className="p-3">
                           <span
