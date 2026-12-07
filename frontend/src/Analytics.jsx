@@ -31,7 +31,7 @@ const Analytics = () => {
           Array.isArray(featureData)
             ? featureData
                 .map(item => ({
-                  ffeature: item.feature
+                  feature: item.feature
                   .replace(/^num__/, '')
                   .replace(/^cat__/, '')
                   .replaceAll('_', ' ')
